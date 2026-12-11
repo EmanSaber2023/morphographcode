@@ -171,6 +171,24 @@ def build_baseline(name, n_cls=4, pretrained=True):
     elif name == "vit_b_16":
         m = tvm.vit_b_16(weights="IMAGENET1K_V1" if pretrained else None)
         m.heads.head = nn.Linear(m.heads.head.in_features, n_cls)
+    elif name == "swin_t":
+        m = tvm.swin_t(weights="IMAGENET1K_V1" if pretrained else None)
+        m.head = nn.Linear(m.head.in_features, n_cls)
+    elif name == "vig_ti":
+        # Pyramid ViG-Ti (Han et al., NeurIPS 2022). Needs the folder `vig_pytorch/` (pyramid_vig.py + gcn_lib/)
+        # copied from github.com/huawei-noah/Efficient-AI-Backbones next to models.py
+        import os
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).parent / "vig_pytorch"))
+        from pyramid_vig import pvig_ti_224_gelu
+        m = pvig_ti_224_gelu(pretrained=False)
+        if pretrained:
+            ck = os.environ.get("VIG_CKPT", str(Path(__file__).parent / "vig_pytorch" / "pvig_ti_78.5.pth.tar"))
+            sd = torch.load(ck, map_location="cpu", weights_only=False)
+            sd = sd.get("state_dict", sd)
+            print("ViG load:", m.load_state_dict(sd, strict=False))
+        m.prediction[-1] = nn.Conv2d(m.prediction[-1].in_channels, n_cls, 1)
     else:
         raise ValueError(name)
     return m
