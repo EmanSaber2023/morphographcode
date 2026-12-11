@@ -4,7 +4,7 @@
 #  3) original Testing folder = independent test (never used for training / tuning)
 #  4) five training seeds on the SAME split 5) 5-fold CV on the training pool only 6) final evaluation
 set -e
-ROOT=/path/to/brain-tumor-mri-dataset          # folder that contains Training/ and Testing/
+ROOT="/content/brain-tumor-mri-dataset"           # folder that contains Training/ and Testing/
 SEEDS="42 123 2026 3407 7777"
 T="python train.py --splits splits.csv --seeds $SEEDS"
 
@@ -12,7 +12,7 @@ T="python train.py --splits splits.csv --seeds $SEEDS"
 python prep.py --root $ROOT --out splits.csv --protocol official --hamming 6 --drop-hamming 2 --within-train group --folds 5
 
 # 1) baselines, original preprocessing vs +AMME
-for m in resnet50 efficientnet_b0 vit_b_16; do
+for m in resnet50 efficientnet_b0 vit_b_16 swin_t vig_ti; do
   $T --model $m --amme 0 --tag $m
   $T --model $m --amme 1 --tag ${m}_amme
 done
@@ -51,8 +51,8 @@ python cv_summary.py --runs runs --tags cv_dino_cls cv_full --names "DINOv3+Clas
 
 # 6) final evaluation on the independent test set: metrics, calibration (ECE/NLL/Brier), paired tests
 python evaluate.py --runs runs --out results --ref full \
-  --models resnet50 resnet50_amme efficientnet_b0 efficientnet_b0_amme vit_b_16 vit_b_16_amme dino_cls dino_cls_amme full \
-  --names ResNet-50 ResNet-50+AMME EfficientNet-B0 EfficientNet-B0+AMME ViT ViT+AMME "DINOv3+Classifier" "DINOv3+AMME" "DINOv3-MorphoGraph"
+  --models resnet50 resnet50_amme efficientnet_b0 efficientnet_b0_amme vit_b_16 vit_b_16_amme swin_t swin_t_amme vig_ti vig_ti_amme dino_cls dino_cls_amme full \
+  --names ResNet-50 ResNet-50+AMME EfficientNet-B0 EfficientNet-B0+AMME ViT ViT+AMME Swin-T Swin-T+AMME ViG-Ti ViG-Ti+AMME "DINOv3+Classifier" "DINOv3+AMME" "DINOv3-MorphoGraph"
 python evaluate.py --runs runs --out results_ablation --ref full \
   --models dino_cls dino_cls_amme mas_only amme_mas_nograph amme_mas_graph full randomK normK allTokens randomEdges nogate full_noAMME no_spatial no_shape no_boundary
 
